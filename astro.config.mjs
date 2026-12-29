@@ -3,8 +3,8 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 
 export default defineConfig({
-  site: 'http://localhost:3000',
-  integrations: [react()],
+  // URL pública (la del README de perfil). SEO.astro arma canonical y og:url con esto.
+  site: 'https://mdr-portfolio.vercel.app',
   integrations: [
     react({
       // Solo React en componentes específicos

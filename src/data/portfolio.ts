@@ -238,7 +238,7 @@ export const portfolioData: PortfolioData = {
           en: "Develop a maintainable system that allows for the creation of a new dataset based on expert explanations."
         }
       ],
-      technologies: ["Java", "Data Analysis", "Expert Systems", "Healthcare IT", "Sprint Boot"],
+      technologies: ["Java", "Data Analysis", "Expert Systems", "Healthcare IT", "Spring Boot"],
       githubUrl: "https://github.com/tutematt/tesis_de_grado_sistema_experto_mdr"
     },
   ],
@@ -318,6 +318,7 @@ export const portfolioData: PortfolioData = {
     {
       label: { es: "Email", en: "Email" },
       icon: "📧",
+      // TODO: confirmar que este email es real; "email.com" suele ser de ejemplo.
       value: "matiasdavid.rodoni@email.com",
       url: "mailto:matiasdavid.rodoni@email.com"
     },
@@ -330,7 +331,7 @@ export const portfolioData: PortfolioData = {
     {
       label: { es: "LinkedIn", en: "LinkedIn" },
       icon: "💼",
-      value: "/in/matiasrodoni",
+      value: "/in/matiasdrodoni",
       url: "https://www.linkedin.com/in/matiasdrodoni"
     }
   ]

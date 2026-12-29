@@ -1,5 +1,6 @@
 ---
 // src/components/SEO.astro
+import { siteConfig } from '../data/site';
 
 interface Props {
   title: string;
@@ -12,18 +13,34 @@ interface Props {
   keywords?: string[];
 }
 
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+
 const {
   title,
   description,
   lang = 'es',
-  image = '/og-image.jpg',
-  url = Astro.url.href,
+  image = siteConfig.ogImage,
+  url = canonicalURL.href,
   type = 'website',
-  author = 'Tu Nombre',
+  author = siteConfig.author,
   keywords = []
 } = Astro.props;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+// Las redes piden la imagen con URL absoluta.
+const imageURL = new URL(image, Astro.site).href;
+
+// Astro no interpola {variables} dentro de <script>, por eso el JSON-LD se arma acá
+// y se inyecta con set:html. "<" se escapa para que el texto no pueda cerrar el script.
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: author,
+  url,
+  image: imageURL,
+  jobTitle: siteConfig.jobTitle[lang],
+  description,
+  sameAs: siteConfig.sameAs,
+}).replace(/</g, '\\u003c');
 ---
 
 <!-- Primary Meta Tags -->
@@ -34,40 +51,23 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
 <link rel="canonical" href={canonicalURL} />
 
-<!-- Language -->
-<html lang={lang} />
-
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content={type} />
 <meta property="og:url" content={url} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:image" content={image} />
+<meta property="og:image" content={imageURL} />
 <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
 
 <!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={url} />
-<meta property="twitter:title" content={title} />
-<meta property="twitter:description" content={description} />
-<meta property="twitter:image" content={image} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={url} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageURL} />
 
 <!-- Structured Data (JSON-LD) -->
-<script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    "name": author,
-    "url": url,
-    "jobTitle": "Full Stack Developer & Project Manager",
-    "description": description,
-    "sameAs": [
-      "https://github.com/tuusuario",
-      "https://linkedin.com/in/tuusuario",
-      "https://twitter.com/tuusuario"
-    ]
-  }
-</script>
+<script type="application/ld+json" set:html={jsonLd} />
 
 <!-- Favicon -->
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
