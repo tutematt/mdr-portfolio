@@ -1,12 +1,11 @@
-"use client"
-
 import type React from "react"
 
 import { useState, useEffect, useRef } from "react"
+import { portfolioData } from "../data/portfolio"
 import "./Terminal.css"
 
 interface TerminalProps {
-  lang?: "es" | "en"
+  lang?: Lang
   autoExecuteHelp?: boolean
 }
 
@@ -15,65 +14,50 @@ interface TerminalLine {
   content: string
 }
 
-const commands = {
-  es: {
-    help: `Comandos disponibles:
+type Lang = "es" | "en"
+
+const rule = "────────────────────────────────────────────────"
+
+// Las salidas de la terminal se arman con los mismos datos que el resto de la página
+// (src/data/portfolio.ts), así no quedan dos versiones distintas de tu experiencia o contacto.
+function buildCommands(lang: Lang): Record<string, string> {
+  const { profile, about, experiences, projects, skillCategories, contacts } = portfolioData
+  const es = lang === "es"
+
+  const experience = experiences
+    .map((exp) => {
+      const tech = exp.technologies.length > 0 ? `\n  → ${exp.technologies.join(", ")}` : ""
+      return `[${exp.period[lang]}] ${exp.title[lang]} @ ${exp.company}${tech}`
+    })
+    .join("\n\n")
+
+  const projectList = projects
+    .map((project, i) => {
+      const lines = [`${i + 1}. ${project.name[lang]}`]
+      if (project.technologies.length > 0) lines.push(`   Tech: ${project.technologies.join(", ")}`)
+      if (project.githubUrl) lines.push(`   GitHub: ${project.githubUrl}`)
+      if (project.liveUrl) lines.push(`   Demo: ${project.liveUrl}`)
+      return lines.join("\n")
+    })
+    .join("\n\n")
+
+  const skills = skillCategories
+    .map((cat) => `${cat.title[lang]}: ${cat.skills.map((s) => s.name).join(", ")}`)
+    .join("\n")
+
+  const contact = contacts.map((c) => `${c.icon} ${c.label[lang]}: ${c.value}`).join("\n")
+
+  return {
+    help: es
+      ? `Comandos disponibles:
   about       - Información sobre mí
   experience  - Experiencia profesional
   projects    - Proyectos destacados
   skills      - Habilidades técnicas
   contact     - Información de contacto
   clear       - Limpiar terminal
-  help        - Mostrar esta ayuda`,
-
-    about: `Ingeniero Informático | Full Stack Developer + PM
-────────────────────────────────────────────────
-7 años de experiencia combinando desarrollo de software y gestión de proyectos.
-Especializado en crear arquitecturas escalables y liderar equipos técnicos.
-
-🎯 Pasión por la tecnología y la resolución de problemas complejos.`,
-
-    experience: `Experiencia Profesional
-────────────────────────────────────────────────
-[2021 - Presente] Tech Lead / Project Manager @ Tech Company
-  → Liderando equipos de desarrollo
-  → Gestión de proyectos estratégicos
-  → React, Node.js, AWS, Scrum
-
-[2019 - 2021] Senior Full Stack Developer @ Startup Inc
-  → Desarrollo de aplicaciones web escalables
-  → Vue.js, Python, Docker, PostgreSQL
-
-[2017 - 2019] Full Stack Developer @ Agency XYZ
-  → Soluciones web para clientes corporativos
-  → Angular, Java, MySQL`,
-
-    projects: `Proyectos Destacados
-────────────────────────────────────────────────
-1. E-commerce Platform
-   Plataforma con +100k usuarios
-   Tech: React, Node.js, MongoDB, Stripe
-   
-2. Task Management System
-   Sistema de gestión para equipos distribuidos
-   Tech: Vue.js, Express, PostgreSQL`,
-
-    skills: `Habilidades Técnicas
-────────────────────────────────────────────────
-Frontend:    React, Vue.js, TypeScript, Astro
-Backend:     Node.js, Python, Java, GraphQL
-DevOps:      Docker, AWS, CI/CD, Kubernetes
-Management:  Scrum, Agile, Jira, Team Leadership`,
-
-    contact: `Contacto
-────────────────────────────────────────────────
-📧 Email:    tu@email.com
-🐙 GitHub:   github.com/tuusuario
-💼 LinkedIn: linkedin.com/in/tuusuario
-🐦 Twitter:  twitter.com/tuusuario`,
-  },
-  en: {
-    help: `Available commands:
+  help        - Mostrar esta ayuda`
+      : `Available commands:
   about       - Information about me
   experience  - Professional experience
   projects    - Featured projects
@@ -81,53 +65,12 @@ Management:  Scrum, Agile, Jira, Team Leadership`,
   contact     - Contact information
   clear       - Clear terminal
   help        - Show this help`,
-
-    about: `Computer Engineer | Full Stack Developer + PM
-────────────────────────────────────────────────
-7 years of experience combining software development and project management.
-Specialized in creating scalable architectures and leading technical teams.
-
-🎯 Passionate about technology and solving complex problems.`,
-
-    experience: `Professional Experience
-────────────────────────────────────────────────
-[2021 - Present] Tech Lead / Project Manager @ Tech Company
-  → Leading development teams
-  → Managing strategic projects
-  → React, Node.js, AWS, Scrum
-
-[2019 - 2021] Senior Full Stack Developer @ Startup Inc
-  → Development of scalable web applications
-  → Vue.js, Python, Docker, PostgreSQL
-
-[2017 - 2019] Full Stack Developer @ Agency XYZ
-  → Web solutions for corporate clients
-  → Angular, Java, MySQL`,
-
-    projects: `Featured Projects
-────────────────────────────────────────────────
-1. E-commerce Platform
-   Platform with +100k users
-   Tech: React, Node.js, MongoDB, Stripe
-   
-2. Task Management System
-   Management system for distributed teams
-   Tech: Vue.js, Express, PostgreSQL`,
-
-    skills: `Technical Skills
-────────────────────────────────────────────────
-Frontend:    React, Vue.js, TypeScript, Astro
-Backend:     Node.js, Python, Java, GraphQL
-DevOps:      Docker, AWS, CI/CD, Kubernetes
-Management:  Scrum, Agile, Jira, Team Leadership`,
-
-    contact: `Contact
-────────────────────────────────────────────────
-📧 Email:    your@email.com
-🐙 GitHub:   github.com/yourusername
-💼 LinkedIn: linkedin.com/in/yourusername
-🐦 Twitter:  twitter.com/yourusername`,
-  },
+    about: `${profile.role[lang].trim()}\n${rule}\n${about[lang].intro}`,
+    experience: `${es ? "Experiencia Profesional" : "Professional Experience"}\n${rule}\n${experience}`,
+    projects: `${es ? "Proyectos Destacados" : "Featured Projects"}\n${rule}\n${projectList}`,
+    skills: `${es ? "Habilidades Técnicas" : "Technical Skills"}\n${rule}\n${skills}`,
+    contact: `${es ? "Contacto" : "Contact"}\n${rule}\n${contact}`,
+  }
 }
 
 export default function Terminal({ lang = "es", autoExecuteHelp = false }: TerminalProps) {
@@ -182,7 +125,7 @@ export default function Terminal({ lang = "es", autoExecuteHelp = false }: Termi
 
   const executeCommand = (cmd: string) => {
     const command = cmd.toLowerCase().trim()
-    const commandList = commands[lang] as Record<string, string>
+    const commandList = buildCommands(lang)
 
     setHistory((prev) => [...prev, { type: "input", content: `$ ${cmd}` }])
 
